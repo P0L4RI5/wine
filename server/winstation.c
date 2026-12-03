@@ -283,6 +283,7 @@ static bool desktop_init( struct object *obj, const void *init_data )
     desktop->clip_flags = 0;
     desktop->cursor_win = 0;
     desktop->alt_pressed = 0;
+    desktop->update_cursor_pos_timeout = NULL;
     memset( &desktop->key_repeat, 0, sizeof(desktop->key_repeat) );
     list_init( &desktop->threads );
     list_init( &desktop->hotkeys );
@@ -372,6 +373,7 @@ static void desktop_destroy( struct object *obj )
     if (desktop->top_window) free_window_handle( desktop->top_window );
     if (desktop->msg_window) free_window_handle( desktop->msg_window );
     if (desktop->global_hooks) release_object( desktop->global_hooks );
+    if (desktop->update_cursor_pos_timeout) remove_timeout_user( desktop->update_cursor_pos_timeout );
     if (desktop->close_timeout) remove_timeout_user( desktop->close_timeout );
     if (desktop->key_repeat.timeout) remove_timeout_user( desktop->key_repeat.timeout );
     release_object( desktop->winstation );
