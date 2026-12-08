@@ -224,6 +224,18 @@ void wayland_text_input_deinit(void)
 };
 
 /***********************************************************************
+ *      ImeProcessKey (WAYLANDDRV.@)
+ */
+
+BOOL WAYLAND_ImeProcessKey(HIMC himc, UINT vkey, LPARAM lparam, const BYTE *state)
+{
+    /* In wayland, we do not receive key events when composing as they are fully consumed by the host. */
+    /* This means that if we get here, the key was NOT consumed, and we must return FALSE to report that. */
+    return FALSE;
+}
+
+
+/***********************************************************************
  *      SetIMECompositionRect (WAYLANDDRV.@)
  */
 BOOL WAYLAND_SetIMECompositionRect(HWND hwnd, RECT rect)

@@ -354,6 +354,16 @@ static int xic_status_draw( XIC xic, XPointer user, XPointer arg )
 }
 
 /***********************************************************************
+ *      ImeProcessKey (X11DRV.@)
+ */
+BOOL X11DRV_ImeProcessKey( HIMC himc, UINT vkey, LPARAM lparam, const BYTE *state )
+{
+    /* In X11, we filter out keys consumed by the host upstream when composing. */
+    /* This means that if we get here, the key was NOT consumed, and we must return FALSE to report that. */
+    return FALSE;
+}
+
+/***********************************************************************
  *      NotifyIMEStatus (X11DRV.@)
  */
 void X11DRV_NotifyIMEStatus( HWND hwnd, UINT status )

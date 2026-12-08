@@ -668,6 +668,11 @@ static void nulldrv_ReleaseKbdTables( const KBDTABLES *tables )
 {
 }
 
+static BOOL nulldrv_ImeProcessKey( HIMC himc, UINT vkey, LPARAM lparam, const BYTE *state )
+{
+    return FALSE;
+}
+
 static UINT nulldrv_ImeToAsciiEx( UINT vkey, UINT vsc, const BYTE *state, void *update )
 {
     return STATUS_NOT_IMPLEMENTED;
@@ -1130,6 +1135,11 @@ static void loaderdrv_ReleaseKbdTables( const KBDTABLES *tables )
     load_driver()->pReleaseKbdTables( tables );
 }
 
+static BOOL loaderdrv_ImeProcessKey( HIMC himc, UINT vkey, LPARAM lparam, const BYTE *state )
+{
+    return load_driver()->pImeProcessKey( himc, vkey, lparam, state );
+}
+
 static UINT loaderdrv_ImeToAsciiEx( UINT vkey, UINT vsc,const BYTE *state, void *update )
 {
     return load_driver()->pImeToAsciiEx( vkey, vsc, state, update );
@@ -1287,6 +1297,7 @@ static const struct user_driver_funcs lazy_load_driver =
     loaderdrv_VkKeyScanEx,
     loaderdrv_KbdLayerDescriptor,
     loaderdrv_ReleaseKbdTables,
+    loaderdrv_ImeProcessKey,
     loaderdrv_ImeToAsciiEx,
     loaderdrv_NotifyIMEStatus,
     loaderdrv_SetIMECompositionRect,
@@ -1393,6 +1404,7 @@ void __wine_set_user_driver( const struct user_driver_funcs *funcs, UINT version
     SET_USER_FUNC(VkKeyScanEx);
     SET_USER_FUNC(KbdLayerDescriptor);
     SET_USER_FUNC(ReleaseKbdTables);
+    SET_USER_FUNC(ImeProcessKey);
     SET_USER_FUNC(ImeToAsciiEx);
     SET_USER_FUNC(NotifyIMEStatus);
     SET_USER_FUNC(SetIMECompositionRect);

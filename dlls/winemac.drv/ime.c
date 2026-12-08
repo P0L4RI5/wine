@@ -32,6 +32,19 @@ CGRect ime_composition_rect;
 
 
 /***********************************************************************
+ *              ImeProcessKey (MACDRV.@)
+ */
+BOOL macdrv_ImeProcessKey( HIMC himc, UINT vkey, LPARAM lparam, const BYTE *state )
+{
+    /* TODO: For accurate Win key events, we must return an accurate value here.
+       If we don't, rejected key events will be wrongly duplicated (VK_PROCESSKEY+VK_DOWN).
+       However that means feeding the keys to the input context here instead of macdrv_ImeToAsciiEx.
+       This means that the guest no longer has control on calling ImeToAsciiEx through TranslateMessage().
+       So this need involving ImeToAsciiEx to actually deliver IME events, or something like that.*/
+    return TRUE;
+}
+
+/***********************************************************************
  *              ImeToAsciiEx (MACDRV.@)
  */
 UINT macdrv_ImeToAsciiEx( UINT vkey, UINT vsc, const BYTE *state, void *update )

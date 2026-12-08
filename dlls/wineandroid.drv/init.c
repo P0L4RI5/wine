@@ -298,6 +298,13 @@ UINT ANDROID_UpdateDisplayDevices( const struct gdi_device_manager *device_manag
 }
 
 
+static BOOL ANDROID_ImeProcessKey( HIMC himc, UINT vkey, LPARAM lparam, const BYTE *state )
+{
+    /* In android, we do not receive key events when composing as they are fully consumed by the host. */
+    /* This means that if we get here, the key was NOT consumed, and we must return FALSE to report that. */
+    return FALSE;
+}
+
 static const struct user_driver_funcs android_drv_funcs =
 {
     .dc_funcs.pCreateCompatibleDC = ANDROID_CreateCompatibleDC,
@@ -305,6 +312,7 @@ static const struct user_driver_funcs android_drv_funcs =
     .dc_funcs.pDeleteDC = ANDROID_DeleteDC,
     .dc_funcs.priority = GDI_PRIORITY_GRAPHICS_DRV,
 
+    .pImeProcessKey = ANDROID_ImeProcessKey,
     .pGetKeyNameText = ANDROID_GetKeyNameText,
     .pMapVirtualKeyEx = ANDROID_MapVirtualKeyEx,
     .pVkKeyScanEx = ANDROID_VkKeyScanEx,
