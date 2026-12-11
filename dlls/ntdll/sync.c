@@ -846,13 +846,13 @@ static struct futex_queue *get_futex_queue( const void *addr )
 
 static void spin_lock( LONG *lock )
 {
-    while (InterlockedCompareExchange( lock, -1, 0 ))
+    while (InterlockedCompareExchangeAcquire( lock, -1, 0 ))
         YieldProcessor();
 }
 
 static void spin_unlock( LONG *lock )
 {
-    InterlockedExchange( lock, 0 );
+    WriteRelease( lock, 0 );
 }
 
 static BOOL compare_addr( const void *addr, const void *cmp, SIZE_T size )
