@@ -7281,7 +7281,7 @@ static const struct tiff_1x1_data
     { 96, 1 },
     { { 0 } },
     { 8,8,8,0 },
-    { 1,0,2,3,4,5,6,7,8,9,0,1,2,3,4,5 }
+    { 0xc3, 0xc3, 0x5a, 0x5a, 0x96, 0x96, 0x3c, 0x3c }
 };
 #pragma pack(pop)
 
@@ -7293,38 +7293,40 @@ static void test_tiff_color_formats(void)
         int samples; /* SamplesPerPixel */
         int bps; /* BitsPerSample */
         PixelFormat format;
+        ARGB color;
+        BOOL todo_color;
     } td[] =
     {
         /* 2 - RGB */
-        { 2, 3, 1, PixelFormat24bppRGB },
-        { 2, 3, 4, PixelFormat24bppRGB },
-        { 2, 3, 8, PixelFormat24bppRGB },
-        { 2, 3, 16, PixelFormat48bppRGB },
+        { 2, 3, 1, PixelFormat24bppRGB, 0xffffff00 },
+        { 2, 3, 4, PixelFormat24bppRGB, 0xffcc33cc },
+        { 2, 3, 8, PixelFormat24bppRGB, 0xffc3c35a },
+        { 2, 3, 16, PixelFormat48bppRGB, 0xffc35a96, TRUE },
         { 2, 3, 24, 0 },
 #if 0 /* FIXME */
         { 2, 3, 32, 0 },
 #endif
-        { 2, 4, 1, PixelFormat32bppARGB },
-        { 2, 4, 4, PixelFormat32bppARGB },
-        { 2, 4, 8, PixelFormat32bppARGB },
-        { 2, 4, 16, PixelFormat48bppRGB },
+        { 2, 4, 1, PixelFormat32bppARGB, 0x00ffff00 },
+        { 2, 4, 4, PixelFormat32bppARGB, 0x33cc33cc },
+        { 2, 4, 8, PixelFormat32bppARGB, 0x5ac3c35a },
+        { 2, 4, 16, PixelFormat48bppRGB, 0xffc35a96, TRUE },
         { 2, 4, 24, 0 },
 #if 0 /* FIXME */
         { 2, 4, 32, 0 },
 #endif
         /* 1 - BlackIsZero (Bilevel) */
-        { 1, 1, 1, PixelFormat1bppIndexed },
+        { 1, 1, 1, PixelFormat1bppIndexed, 0xffffffff },
 #if 0 /* FIXME: PNG vs TIFF mismatch */
         { 1, 1, 4, PixelFormat8bppIndexed },
 #endif
-        { 1, 1, 8, PixelFormat8bppIndexed },
-        { 1, 1, 16, PixelFormat32bppARGB },
+        { 1, 1, 8, PixelFormat8bppIndexed, 0xffc3c3c3 },
+        { 1, 1, 16, PixelFormat32bppARGB, 0xffc3c3c3 },
         { 1, 1, 24, 0 },
-        { 1, 1, 32, PixelFormat32bppARGB },
+        { 1, 1, 32, PixelFormat32bppARGB, 0xffffffff, TRUE },
         /* 3 - Palette Color */
-        { 3, 1, 1, PixelFormat1bppIndexed },
-        { 3, 1, 4, PixelFormat4bppIndexed },
-        { 3, 1, 8, PixelFormat8bppIndexed },
+        { 3, 1, 1, PixelFormat1bppIndexed, 0xff01fe03 },
+        { 3, 1, 4, PixelFormat4bppIndexed, 0xff0cf324 },
+        { 3, 1, 8, PixelFormat8bppIndexed, 0xffc33c49 },
 #if 0 /* FIXME: for some reason libtiff replaces photometric 3 by 1 for bps > 8 */
         { 3, 1, 16, 0 },
         { 3, 1, 24, 0 },
@@ -7333,8 +7335,8 @@ static void test_tiff_color_formats(void)
         /* 5 - Separated */
         { 5, 4, 1, 0 },
         { 5, 4, 4, 0 },
-        { 5, 4, 8, PixelFormat32bppCMYK },
-        { 5, 4, 16, PixelFormat48bppRGB },
+        { 5, 4, 8, PixelFormat32bppCMYK, 0xff4a3c4d, TRUE },
+        { 5, 4, 16, PixelFormat48bppRGB, 0xff4a6758, TRUE },
         { 5, 4, 24, 0 },
         { 5, 4, 32, 0 },
     };
@@ -7343,9 +7345,10 @@ static void test_tiff_color_formats(void)
     GpImage *image;
     UINT count, i;
     struct IFD_entry *tag, *tag_photo = NULL, *tag_bps = NULL, *tag_samples = NULL, *tag_colormap = NULL;
-    short *bps;
+    short *bps, *pal;
     ImageType type;
     PixelFormat format;
+    ARGB color;
 
     memcpy(buf, &tiff_1x1_data, sizeof(tiff_1x1_data));
 
@@ -7370,6 +7373,7 @@ static void test_tiff_color_formats(void)
 
     ok(tag_bps->type == IFD_SHORT, "tag 0x102 should have type IFD_SHORT\n");
     bps = (short *)(buf + tag_bps->value);
+    pal = (short *)(buf + tag_colormap->value);
     ok(bps[0] == 8 && bps[1] == 8 && bps[2] == 8 && bps[3] == 0,
        "expected bps 8,8,8,0 got %d,%d,%d,%d\n", bps[0], bps[1], bps[2], bps[3]);
 
@@ -7400,6 +7404,18 @@ static void test_tiff_color_formats(void)
             continue;
         }
 
+        memset(pal, 0, sizeof(tiff_1x1_data.palette_data));
+        if (td[i].photometric == 3 && td[i].bps <= 8)
+        {
+            UINT n = 1 << td[i].bps, k;
+            for (k = 0; k < n; k++)
+            {
+                pal[k] = k * 0x0101;
+                pal[k + n] = (255 - k) * 0x0101;
+                pal[k + n * 2] = ((k * 3) & 0xff) * 0x0101;
+            }
+        }
+
         image = load_image(buf, sizeof(buf), td[i].format != 0, FALSE);
         if (!td[i].format)
             ok(!image,
@@ -7417,6 +7433,13 @@ static void test_tiff_color_formats(void)
         expect(Ok, status);
         ok(format == td[i].format,
            "%u: expected %#x, got %#x\n", i, td[i].format, format);
+
+        color = 0xdeadbeef;
+        status = GdipBitmapGetPixel((GpBitmap *)image, 0, 0, &color);
+        todo_wine_if (td[i].todo_color && status == NotImplemented)
+        ok(status == Ok, "%u: expected Ok, got %d\n", i, status);
+        todo_wine_if (td[i].todo_color)
+        ok(color == td[i].color, "%u: expected %08lx, got %08lx\n", i, td[i].color, color);
 
         GdipDisposeImage(image);
     }
