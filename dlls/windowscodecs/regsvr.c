@@ -1682,6 +1682,7 @@ static GUID const * const converter_formats[] = {
     &GUID_WICPixelFormat32bppPBGRA,
     &GUID_WICPixelFormat32bppPRGBA,
     &GUID_WICPixelFormat32bppGrayFloat,
+    &GUID_WICPixelFormat48bppBGR,
     &GUID_WICPixelFormat48bppRGB,
     &GUID_WICPixelFormat48bppRGBHalf,
     &GUID_WICPixelFormat64bppRGBA,
@@ -2433,6 +2434,17 @@ static struct regsvr_pixelformat const pixelformat_list[] = {
         1, /* channel count */
         channel_masks_32bit,
         WICPixelFormatNumericRepresentationFloat,
+        0
+    },
+    {   &GUID_WICPixelFormat48bppBGR,
+        "The Wine Project",
+        "48bpp BGR",
+        NULL, /* no version */
+        &GUID_VendorMicrosoft,
+        48, /* bitsperpixel */
+        3, /* channel count */
+        channel_masks_16bit,
+        WICPixelFormatNumericRepresentationUnsignedInteger,
         0
     },
     {   &GUID_WICPixelFormat48bppRGB,
