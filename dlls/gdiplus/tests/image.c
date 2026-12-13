@@ -7301,7 +7301,7 @@ static void test_tiff_color_formats(void)
         { 2, 3, 1, PixelFormat24bppRGB, 0xffffff00 },
         { 2, 3, 4, PixelFormat24bppRGB, 0xffcc33cc },
         { 2, 3, 8, PixelFormat24bppRGB, 0xffc3c35a },
-        { 2, 3, 16, PixelFormat48bppRGB, 0xffc35a96, TRUE },
+        { 2, 3, 16, PixelFormat48bppRGB, 0xffc35a96 },
         { 2, 3, 24, 0 },
 #if 0 /* FIXME */
         { 2, 3, 32, 0 },
@@ -7309,7 +7309,7 @@ static void test_tiff_color_formats(void)
         { 2, 4, 1, PixelFormat32bppARGB, 0x00ffff00 },
         { 2, 4, 4, PixelFormat32bppARGB, 0x33cc33cc },
         { 2, 4, 8, PixelFormat32bppARGB, 0x5ac3c35a },
-        { 2, 4, 16, PixelFormat48bppRGB, 0xffc35a96, TRUE },
+        { 2, 4, 16, PixelFormat48bppRGB, 0xffc35a96 },
         { 2, 4, 24, 0 },
 #if 0 /* FIXME */
         { 2, 4, 32, 0 },

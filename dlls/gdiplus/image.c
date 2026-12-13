@@ -48,6 +48,9 @@ static const struct
     PixelFormat gdip_format;
     /* predefined palette type to use for pixel format conversions */
     WICBitmapPaletteType palette_type;
+    /* WIC format with gdip_format's memory layout, if it differs from wic_format;
+     * pixel data is converted to it rather than copied directly. */
+    const WICPixelFormatGUID *wic_layout;
 } pixel_formats[] =
 {
     { &GUID_WICPixelFormat1bppIndexed, PixelFormat1bppIndexed, WICBitmapPaletteTypeFixedBW },
@@ -62,9 +65,10 @@ static const struct
     { &GUID_WICPixelFormat32bppCMYK, PixelFormat32bppCMYK, 0 },
     { &GUID_WICPixelFormat32bppGrayFloat, PixelFormat32bppARGB, 0 },
     { &GUID_WICPixelFormat32bppPBGRA, PixelFormat32bppPARGB, 0 },
-    { &GUID_WICPixelFormat48bppRGB, PixelFormat48bppRGB, 0 },
+    { &GUID_WICPixelFormat48bppBGR, PixelFormat48bppRGB, 0 },
+    { &GUID_WICPixelFormat48bppRGB, PixelFormat48bppRGB, 0, &GUID_WICPixelFormat48bppBGR },
     { &GUID_WICPixelFormat64bppCMYK, PixelFormat48bppRGB, 0 },
-    { &GUID_WICPixelFormat64bppRGBA, PixelFormat48bppRGB, 0 },
+    { &GUID_WICPixelFormat64bppRGBA, PixelFormat48bppRGB, 0, &GUID_WICPixelFormat48bppBGR },
     { NULL }
 };
 
@@ -3857,15 +3861,20 @@ static GpStatus decode_frame_wic(IWICBitmapDecoder *decoder, BOOL force_conversi
                 {
                     if (IsEqualGUID(&wic_format, pixel_formats[i].wic_format))
                     {
-                        source = (IWICBitmapSource*)frame;
-                        IWICBitmapSource_AddRef(source);
+                        if (pixel_formats[i].wic_layout)
+                            hr = WICConvertBitmapSource(pixel_formats[i].wic_layout, (IWICBitmapSource*)frame, &source);
+                        else
+                        {
+                            source = (IWICBitmapSource*)frame;
+                            IWICBitmapSource_AddRef(source);
+                        }
                         gdip_format = pixel_formats[i].gdip_format;
                         palette_type = pixel_formats[i].palette_type;
                         break;
                     }
                 }
             }
-            if (!source)
+            if (SUCCEEDED(hr) && !source)
             {
                 /* unknown format; fall back on 32bppARGB */
                 hr = WICConvertBitmapSource(&GUID_WICPixelFormat32bppBGRA, (IWICBitmapSource*)frame, &source);
