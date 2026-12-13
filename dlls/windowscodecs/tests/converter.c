@@ -975,7 +975,7 @@ static void test_can_convert(void)
         {WIC_PIXEL_FORMAT(32bppGrayFloat), TRUE, TRUE, 11},
 
         {WIC_PIXEL_FORMAT(48bppRGB), TRUE, TRUE, 35},
-        {WIC_PIXEL_FORMAT(48bppBGR), TRUE, TRUE, 33, TRUE},
+        {WIC_PIXEL_FORMAT(48bppBGR), TRUE, TRUE, 32, TRUE},
         {WIC_PIXEL_FORMAT(64bppRGB), TRUE, TRUE, 35, TRUE},
         {WIC_PIXEL_FORMAT(64bppRGBA), TRUE, TRUE, 31},
         {WIC_PIXEL_FORMAT(64bppBGRA), TRUE, TRUE, 35, TRUE},
@@ -2497,7 +2497,7 @@ START_TEST(converter)
     test_conversion(&testdata_48bppRGB, &testdata_64bppRGBA_2, "48bppRGB -> 64bppRGBA", FALSE);
 
     test_conversion(&testdata_48bppRGB, &testdata_48bppBGR, "48bppRGB -> 48bppBGR", FALSE);
-    test_conversion(&testdata_64bppRGBA_2, &testdata_48bppBGR, "64bppRGBA -> 48bppBGR", TRUE);
+    test_conversion(&testdata_64bppRGBA_2, &testdata_48bppBGR, "64bppRGBA -> 48bppBGR", FALSE);
 
     test_conversion(&testdata_32bppPBGRA, &testdata_64bppPRGBA, "32bppPBGRA -> 64bppPRGBA", FALSE);
     test_conversion(&testdata_32bppBGRA80, &testdata_64bppPRGBA, "32bppBGRA -> 64bppPRGBA", FALSE);
