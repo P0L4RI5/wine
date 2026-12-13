@@ -2111,6 +2111,8 @@ static HRESULT copypixels_to_16bppBGRA5551(struct FormatConverter *This, const W
 static HRESULT copypixels_to_48bppBGR(struct FormatConverter *This, const WICRect *prc,
     UINT cbStride, UINT cbBufferSize, BYTE *pbBuffer, enum pixelformat source_format)
 {
+    BYTE *srcdata;
+    UINT srcstride, srcdatasize;
     HRESULT hr;
     UINT x, y;
 
@@ -2145,6 +2147,39 @@ static HRESULT copypixels_to_48bppBGR(struct FormatConverter *This, const WICRec
             return S_OK;
 
         return IWICBitmapSource_CopyPixels(This->source, prc, cbStride, cbBufferSize, pbBuffer);
+
+    case format_64bppRGBA:
+        if (!prc)
+            return S_OK;
+
+        srcstride = 8 * prc->Width;
+        srcdatasize = srcstride * prc->Height;
+        srcdata = malloc(srcdatasize);
+        if (!srcdata) return E_OUTOFMEMORY;
+
+        hr = IWICBitmapSource_CopyPixels(This->source, prc, srcstride, srcdatasize, srcdata);
+        if (SUCCEEDED(hr))
+        {
+            BYTE *srcrow = srcdata;
+            BYTE *dstrow = pbBuffer;
+
+            for (y = 0; y < prc->Height; y++)
+            {
+                USHORT *srcpixel = (USHORT *)srcrow;
+                USHORT *dstpixel = (USHORT *)dstrow;
+                for (x = 0; x < prc->Width; x++)
+                {
+                    *dstpixel++ = srcpixel[2];
+                    *dstpixel++ = srcpixel[1];
+                    *dstpixel++ = srcpixel[0];
+                    srcpixel += 4;
+                }
+                srcrow += srcstride;
+                dstrow += cbStride;
+            }
+        }
+        free(srcdata);
+        return hr;
 
     default:
         FIXME("Unimplemented conversion path! %d\n", source_format);
