@@ -733,6 +733,13 @@ static const WORD bits_48bppRGB[] = {
 static const struct bitmap_data testdata_48bppRGB = {
     &GUID_WICPixelFormat48bppRGB, 48, (BYTE*)bits_48bppRGB, 3, 2, 96.0, 96.0};
 
+static const WORD bits_48bppBGR[] = {
+    0,0,0, 0,65535,0, 32767,32768,32767,
+    65535,65535,65535, 10,10,10, 10,0,0};
+
+static const struct bitmap_data testdata_48bppBGR = {
+    &GUID_WICPixelFormat48bppBGR, 48, (BYTE*)bits_48bppBGR, 3, 2, 96.0, 96.0};
+
 static const WORD bits_64bppRGBA_1[] = {
     0,0,0xffff,0xffff, 0,0xffff,0,0xffff, 0xffff,0,0,0xffff, 0,0,0,0xffff,
     0,0,0xffff,0xffff, 0,0xffff,0,0xffff, 0xffff,0,0,0xffff, 0,0,0,0xffff,
@@ -2488,6 +2495,9 @@ START_TEST(converter)
     test_conversion(&testdata_32bppRGBA, &testdata_64bppRGBA_1, "32bppRGBA -> 64bppRGBA", FALSE);
     test_conversion(&testdata_32bppBGRA, &testdata_64bppRGBA_1, "32bppBGRA -> 64bppRGBA", FALSE);
     test_conversion(&testdata_48bppRGB, &testdata_64bppRGBA_2, "48bppRGB -> 64bppRGBA", FALSE);
+
+    test_conversion(&testdata_48bppRGB, &testdata_48bppBGR, "48bppRGB -> 48bppBGR", TRUE);
+    test_conversion(&testdata_64bppRGBA_2, &testdata_48bppBGR, "64bppRGBA -> 48bppBGR", TRUE);
 
     test_conversion(&testdata_32bppPBGRA, &testdata_64bppPRGBA, "32bppPBGRA -> 64bppPRGBA", FALSE);
     test_conversion(&testdata_32bppBGRA80, &testdata_64bppPRGBA, "32bppBGRA -> 64bppPRGBA", FALSE);
