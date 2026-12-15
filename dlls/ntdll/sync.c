@@ -830,6 +830,7 @@ struct futex_queue
 {
     struct list queue;
     LONG lock;
+    LONG wakers;
 };
 
 static struct futex_queue futex_queues[1024];
@@ -844,15 +845,38 @@ static struct futex_queue *get_futex_queue( const void *addr )
     return &futex_queues[val % ARRAY_SIZE(futex_queues)];
 }
 
-static void spin_lock( LONG *lock )
+static void spin_lock_waiter( struct futex_queue *queue )
 {
-    while (InterlockedCompareExchangeAcquire( lock, -1, 0 ))
+    for (;;)
+    {
+        if (!ReadAcquire( &queue->wakers ) &&
+            !InterlockedCompareExchangeAcquire( &queue->lock, -1, 0 ))
+            return;
         YieldProcessor();
+    }
 }
 
-static void spin_unlock( LONG *lock )
+static void spin_lock_waker( struct futex_queue *queue )
 {
-    WriteRelease( lock, 0 );
+    InterlockedIncrementAcquire( &queue->wakers );
+
+    for (;;)
+    {
+        if (!InterlockedCompareExchangeAcquire( &queue->lock, -1, 0 ))
+            return;
+        YieldProcessor();
+    }
+}
+
+static void spin_unlock_waiter( struct futex_queue *queue )
+{
+    WriteRelease( &queue->lock, 0 );
+}
+
+static void spin_unlock_waker( struct futex_queue *queue )
+{
+    InterlockedDecrementNoFence( &queue->wakers );
+    WriteRelease( &queue->lock, 0 );
 }
 
 static BOOL compare_addr( const void *addr, const void *cmp, SIZE_T size )
@@ -890,13 +914,13 @@ NTSTATUS WINAPI RtlWaitOnAddress( const void *addr, const void *cmp, SIZE_T size
     entry.addr = addr;
     entry.tid = GetCurrentThreadId();
 
-    spin_lock( &queue->lock );
+    spin_lock_waiter( queue );
 
     /* Do the comparison inside of the spinlock, to reduce spurious wakeups. */
 
     if (!compare_addr( addr, cmp, size ))
     {
-        spin_unlock( &queue->lock );
+        spin_unlock_waiter( queue );
         return STATUS_SUCCESS;
     }
 
@@ -904,17 +928,17 @@ NTSTATUS WINAPI RtlWaitOnAddress( const void *addr, const void *cmp, SIZE_T size
         list_init( &queue->queue );
     list_add_tail( &queue->queue, &entry.entry );
 
-    spin_unlock( &queue->lock );
+    spin_unlock_waiter( queue );
 
     ret = NtWaitForAlertByThreadId( NULL, timeout );
 
     /* We may have already been removed by a call to RtlWakeAddressSingle() or RtlWakeAddressAll(). */
     if (ReadPointerAcquire( (void * volatile *)&entry.addr ))
     {
-        spin_lock( &queue->lock );
+        spin_lock_waiter( queue );
         if (entry.addr)
             list_remove( &entry.entry );
-        spin_unlock( &queue->lock );
+        spin_unlock_waiter( queue );
     }
 
     TRACE("returning %#lx\n", ret);
@@ -938,7 +962,7 @@ void WINAPI RtlWakeAddressAll( const void *addr )
 
     if (!addr) return;
 
-    spin_lock( &queue->lock );
+    spin_lock_waker( queue );
 
     if (!queue->queue.next)
         list_init(&queue->queue);
@@ -961,7 +985,7 @@ void WINAPI RtlWakeAddressAll( const void *addr )
 
     /* Try not to make a system call while holding a spinlock (even if that can be responsible for spurious wake
      * up scenario). */
-    spin_unlock( &queue->lock );
+    spin_unlock_waker( queue );
     if (count)
         NtAlertMultipleThreadByThreadId( tids, count, NULL, NULL );
 }
@@ -979,7 +1003,7 @@ void WINAPI RtlWakeAddressSingle( const void *addr )
 
     if (!addr) return;
 
-    spin_lock( &queue->lock );
+    spin_lock_waker( queue );
 
     if (!queue->queue.next)
         list_init(&queue->queue);
@@ -1001,7 +1025,7 @@ void WINAPI RtlWakeAddressSingle( const void *addr )
         }
     }
 
-    spin_unlock( &queue->lock );
+    spin_unlock_waker( queue );
 
     if (tid) NtAlertThreadByThreadId( (HANDLE)(DWORD_PTR)tid );
 }
