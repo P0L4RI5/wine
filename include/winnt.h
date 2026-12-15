@@ -9189,7 +9189,7 @@ static FORCEINLINE void YieldProcessor(void)
 {
 #if defined(__GNUC__) || defined(__clang__)
 #if defined(__arm__) || defined(__aarch64__) || defined(__arm64ec__)
-    __asm__ __volatile__( "dmb ishst\n\tyield" : : : "memory" );
+    __asm__ __volatile__( "isb" : : : "memory" );
 #elif defined(__i386__) || defined(__x86_64__)
     __asm__ __volatile__( "rep; nop" : : : "memory" );
 #else
