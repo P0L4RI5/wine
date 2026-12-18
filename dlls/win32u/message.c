@@ -3537,6 +3537,7 @@ DWORD WINAPI NtUserWaitForInputIdle( HANDLE process, DWORD timeout, BOOL wow )
         LARGE_INTEGER time;
 
         status = NtWaitForMultipleObjects( 2, handles, WaitAny, FALSE, get_nt_timeout( &time, timeout ) );
+        NtClose(handles[1]);
         if (NT_ERROR(status))
         {
             SetLastError( RtlNtStatusToDosError( status ));
@@ -3548,30 +3549,41 @@ DWORD WINAPI NtUserWaitForInputIdle( HANDLE process, DWORD timeout, BOOL wow )
     for (;;)
     {
         ret = NtUserMsgWaitForMultipleObjectsEx( 2, handles, timeout - elapsed, QS_SENDMESSAGE, 0 );
-        switch (ret)
+
+        if (ret == WAIT_OBJECT_0)
         {
-        case WAIT_OBJECT_0:
-            return 0;
-        case WAIT_OBJECT_0+2:
-            process_sent_messages();
+            ret = 0;
             break;
-        case WAIT_TIMEOUT:
-        case WAIT_FAILED:
-            TRACE("timeout or error\n");
-            return ret;
-        default:
-            TRACE("finished\n");
-            return 0;
         }
+        else if (ret == WAIT_OBJECT_0+2)
+        {
+            process_sent_messages();
+        }
+        else if (ret == WAIT_TIMEOUT || ret == WAIT_FAILED)
+        {
+            TRACE("timeout or error\n");
+            break;
+        }
+        else
+        {
+            TRACE("finished\n");
+            ret = 0;
+            break;
+        }
+
         if (timeout != INFINITE)
         {
             elapsed = NtGetTickCount() - start_time;
             if (elapsed > timeout)
+            {
+                ret = WAIT_TIMEOUT;
                 break;
+            }
         }
     }
 
-    return WAIT_TIMEOUT;
+    NtClose(handles[1]);
+    return ret;
 }
 
 /***********************************************************************
